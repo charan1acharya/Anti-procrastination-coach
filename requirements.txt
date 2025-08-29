@@ -1,0 +1,6 @@
+PyQt5==5.15.11
+pyttsx3==2.90
+psutil==5.9.8
+pywin32==306
+opencv-python==4.9.0.80
+matplotlib==3.8.4

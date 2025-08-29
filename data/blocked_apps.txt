@@ -1,0 +1,18 @@
+# Blocked Applications
+# Add applications you want to block (one per line)
+# Use the exact executable name (e.g., chrome.exe, firefox.exe)
+
+discord.exe
+telegram.exe
+whatsapp.exe
+slack.exe
+steam.exe
+epicgameslauncher.exe
+battle.net.exe
+origin.exe
+spotify.exe
+netflix.exe
+disneyplus.exe
+hbomax.exe
+chrome.exe
+google chrome.exe
