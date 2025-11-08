@@ -1,8 +1,32 @@
 import os
+import sys
 import sqlite3
 from contextlib import closing
 from typing import Iterable, Tuple, Dict, List
 from datetime import datetime, timedelta
+
+# Add parent directory to path for imports
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+
+try:
+    from utils.constants import (
+        ACHIEVEMENT_STREAK_MASTER, ACHIEVEMENT_CONSISTENCY_KING, ACHIEVEMENT_FOCUS_LEGEND,
+        ACHIEVEMENT_PRODUCTIVITY_PRO, ACHIEVEMENT_WEEK_WARRIOR, ACHIEVEMENT_DEEP_WORKER,
+        ACHIEVEMENT_NIGHT_OWL_HOUR, ACHIEVEMENT_EARLY_BIRD_HOUR, ACHIEVEMENT_DISTRACTION_FREE_HOURS,
+        MIN_SESSION_DURATION_FOR_ACHIEVEMENT
+    )
+except ImportError:
+    # Fallback values if constants can't be imported
+    ACHIEVEMENT_STREAK_MASTER = 3
+    ACHIEVEMENT_CONSISTENCY_KING = 7
+    ACHIEVEMENT_FOCUS_LEGEND = 30
+    ACHIEVEMENT_PRODUCTIVITY_PRO = 3000
+    ACHIEVEMENT_WEEK_WARRIOR = 7
+    ACHIEVEMENT_DEEP_WORKER = 120
+    ACHIEVEMENT_NIGHT_OWL_HOUR = 22
+    ACHIEVEMENT_EARLY_BIRD_HOUR = 8
+    ACHIEVEMENT_DISTRACTION_FREE_HOURS = 24
+    MIN_SESSION_DURATION_FOR_ACHIEVEMENT = 60
 
 
 DB_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "apc.db")
@@ -23,6 +47,10 @@ def _ensure_db() -> None:
             );
             """
         )
+        # Add indexes for performance
+        cur.execute("CREATE INDEX IF NOT EXISTS idx_activity_ts ON activity(ts)")
+        cur.execute("CREATE INDEX IF NOT EXISTS idx_activity_productive ON activity(productive)")
+        cur.execute("CREATE INDEX IF NOT EXISTS idx_activity_app ON activity(app)")
         cur.execute(
             """
             CREATE TABLE IF NOT EXISTS streaks (
@@ -57,6 +85,9 @@ def _ensure_db() -> None:
             );
             """
         )
+        # Add indexes for performance
+        cur.execute("CREATE INDEX IF NOT EXISTS idx_focus_sessions_start_time ON focus_sessions(start_time)")
+        cur.execute("CREATE INDEX IF NOT EXISTS idx_focus_sessions_completed ON focus_sessions(completed)")
         
         # Initialize streaks table if empty
         cur.execute("SELECT COUNT(*) FROM streaks")
@@ -109,16 +140,44 @@ def log_focus_session(start_time: int, end_time: int = None, duration: int = Non
 
 
 def get_daily_stats(day_start_ts: int, day_end_ts: int) -> Tuple[int, int]:
+    """
+    Get daily productivity statistics.
+    
+    Returns:
+        Tuple of (productive_minutes, total_minutes)
+        - productive_minutes: Total minutes spent on productive activities
+        - total_minutes: Total minutes tracked (productive + distracted)
+    """
     _ensure_db()
     with closing(sqlite3.connect(DB_FILE)) as conn:
         cur = conn.cursor()
+        # Calculate actual time from session_duration, not just count
         cur.execute(
-            "SELECT SUM(CASE WHEN productive=1 THEN 1 ELSE 0 END), COUNT(*) FROM activity WHERE ts BETWEEN ? AND ?",
+            """
+            SELECT 
+                SUM(CASE WHEN productive=1 THEN COALESCE(session_duration, 0) ELSE 0 END) / 60,
+                SUM(COALESCE(session_duration, 0)) / 60
+            FROM activity 
+            WHERE ts BETWEEN ? AND ?
+            """,
             (day_start_ts, day_end_ts),
         )
         row = cur.fetchone() or (0, 0)
-        productive, total = row[0] or 0, row[1] or 0
-        return productive, total
+        productive_minutes = int(row[0] or 0)
+        total_minutes = int(row[1] or 0)
+        
+        # Fallback: if no session_duration data, use count-based estimation
+        # (1 activity = 1 minute estimate)
+        if total_minutes == 0:
+            cur.execute(
+                "SELECT SUM(CASE WHEN productive=1 THEN 1 ELSE 0 END), COUNT(*) FROM activity WHERE ts BETWEEN ? AND ?",
+                (day_start_ts, day_end_ts),
+            )
+            row = cur.fetchone() or (0, 0)
+            productive_minutes = row[0] or 0
+            total_minutes = row[1] or 0
+        
+        return productive_minutes, total_minutes
 
 
 def get_streak_info() -> Dict[str, int]:
@@ -251,28 +310,140 @@ def get_app_usage_stats(days: int = 7) -> List[Tuple[str, int]]:
         return cur.fetchall()
 
 
+def get_focus_sessions_with_duration(min_duration_minutes: int = 0) -> List[Dict]:
+    """Get focus sessions with duration >= min_duration_minutes."""
+    _ensure_db()
+    with closing(sqlite3.connect(DB_FILE)) as conn:
+        cur = conn.cursor()
+        cur.execute(
+            """
+            SELECT start_time, end_time, duration, completed
+            FROM focus_sessions
+            WHERE completed = 1 AND duration >= ?
+            ORDER BY start_time DESC
+            """,
+            (min_duration_minutes * 60,)  # Convert minutes to seconds
+        )
+        rows = cur.fetchall()
+        return [
+            {
+                'start_time': row[0],
+                'end_time': row[1],
+                'duration': row[2],
+                'completed': bool(row[3])
+            }
+            for row in rows
+        ]
+
+
+def get_productive_days_count() -> int:
+    """Get count of days with productive activity."""
+    _ensure_db()
+    with closing(sqlite3.connect(DB_FILE)) as conn:
+        cur = conn.cursor()
+        cur.execute(
+            """
+            SELECT COUNT(DISTINCT DATE(datetime(ts, 'unixepoch'))) as days
+            FROM activity
+            WHERE productive = 1
+            """
+        )
+        result = cur.fetchone()
+        return result[0] if result else 0
+
+
+def has_distraction_free_period(hours: int = 24) -> bool:
+    """Check if there was a period of specified hours without distractions."""
+    _ensure_db()
+    end_time = int(datetime.now().timestamp())
+    start_time = end_time - (hours * 3600)  # hours to seconds
+    
+    with closing(sqlite3.connect(DB_FILE)) as conn:
+        cur = conn.cursor()
+        # Check if there are any non-productive activities in this period
+        cur.execute(
+            """
+            SELECT COUNT(*) 
+            FROM activity
+            WHERE ts BETWEEN ? AND ? AND productive = 0
+            """,
+            (start_time, end_time)
+        )
+        count = cur.fetchone()[0]
+        return count == 0
+
+
 def check_achievements() -> List[str]:
     """Check and unlock achievements based on current stats."""
     unlocked = []
     streak_info = get_streak_info()
     weekly_stats = get_weekly_stats()
     
-    # Check various achievement conditions
+    # First Focus - Complete your first focus session
     if streak_info['total_sessions'] >= 1:
         if unlock_achievement("First Focus"):
             unlocked.append("First Focus")
     
-    if streak_info['current_streak'] >= 3:
+    # Streak Master - Maintain a 3-day focus streak
+    if streak_info['current_streak'] >= ACHIEVEMENT_STREAK_MASTER:
         if unlock_achievement("Streak Master"):
             unlocked.append("Streak Master")
     
-    if streak_info['current_streak'] >= 7:
+    # Consistency King - Maintain a 7-day focus streak
+    if streak_info['current_streak'] >= ACHIEVEMENT_CONSISTENCY_KING:
         if unlock_achievement("Consistency King"):
             unlocked.append("Consistency King")
     
-    if streak_info['total_focus_time'] >= 3000:  # 50 hours
+    # Focus Legend - Maintain a 30-day focus streak
+    if streak_info['current_streak'] >= ACHIEVEMENT_FOCUS_LEGEND:
+        if unlock_achievement("Focus Legend"):
+            unlocked.append("Focus Legend")
+    
+    # Productivity Pro - Accumulate 50 hours of focus time
+    if streak_info['total_focus_time'] >= ACHIEVEMENT_PRODUCTIVITY_PRO:
         if unlock_achievement("Productivity Pro"):
             unlocked.append("Productivity Pro")
+    
+    # Week Warrior - Complete 7 days of focus
+    productive_days = get_productive_days_count()
+    if productive_days >= ACHIEVEMENT_WEEK_WARRIOR:
+        if unlock_achievement("Week Warrior"):
+            unlocked.append("Week Warrior")
+    
+    # Deep Worker - Complete a 2-hour focus session
+    long_sessions = get_focus_sessions_with_duration(ACHIEVEMENT_DEEP_WORKER)
+    if long_sessions:
+        if unlock_achievement("Deep Worker"):
+            unlocked.append("Deep Worker")
+    
+    # Night Owl - Focus for 1 hour after 10 PM
+    try:
+        night_sessions = get_focus_sessions_with_duration(MIN_SESSION_DURATION_FOR_ACHIEVEMENT)
+        for session in night_sessions:
+            session_time = datetime.fromtimestamp(session['start_time'])
+            if session_time.hour >= ACHIEVEMENT_NIGHT_OWL_HOUR:
+                if unlock_achievement("Night Owl"):
+                    unlocked.append("Night Owl")
+                    break
+    except Exception:
+        pass
+    
+    # Early Bird - Focus for 1 hour before 8 AM
+    try:
+        early_sessions = get_focus_sessions_with_duration(MIN_SESSION_DURATION_FOR_ACHIEVEMENT)
+        for session in early_sessions:
+            session_time = datetime.fromtimestamp(session['start_time'])
+            if session_time.hour < ACHIEVEMENT_EARLY_BIRD_HOUR:
+                if unlock_achievement("Early Bird"):
+                    unlocked.append("Early Bird")
+                    break
+    except Exception:
+        pass
+    
+    # Distraction Destroyer - Go 24 hours without distractions
+    if has_distraction_free_period(ACHIEVEMENT_DISTRACTION_FREE_HOURS):
+        if unlock_achievement("Distraction Destroyer"):
+            unlocked.append("Distraction Destroyer")
     
     return unlocked
 

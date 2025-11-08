@@ -8,9 +8,30 @@ from PyQt5 import QtCore, QtGui, QtWidgets
 from voice.tts import SpeechService
 from monitoring.web_blocker import WebBlocker
 from gui.blocking_config import BlockingConfigPage
+from gui.config_manager import ConfigManager
 from monitoring.app_monitor import ActiveAppMonitor, is_disallowed
 from monitoring.webcam_monitor import DrowsinessMonitor
-from analytics.logger import log_activity, update_streak, get_achievements, check_achievements, get_streak_info
+from analytics.logger import log_activity, log_focus_session, update_streak, get_achievements, check_achievements, get_streak_info, get_daily_stats
+
+# Import constants with fallback
+try:
+    from utils.constants import (
+        STATS_UPDATE_INTERVAL, DEFAULT_SESSION_DURATION, DEFAULT_BREAK_DURATION,
+        MIN_SESSION_DURATION, MAX_SESSION_DURATION, MIN_BREAK_DURATION, MAX_BREAK_DURATION,
+        WINDOW_WIDTH, WINDOW_HEIGHT, SIDEBAR_WIDTH
+    )
+except ImportError:
+    # Fallback values if constants can't be imported
+    STATS_UPDATE_INTERVAL = 5000
+    DEFAULT_SESSION_DURATION = 25
+    DEFAULT_BREAK_DURATION = 5
+    MIN_SESSION_DURATION = 1
+    MAX_SESSION_DURATION = 180
+    MIN_BREAK_DURATION = 1
+    MAX_BREAK_DURATION = 60
+    WINDOW_WIDTH = 1200
+    WINDOW_HEIGHT = 800
+    SIDEBAR_WIDTH = 220
 from analytics.charts import ProductivityChart
 from typing import List
 
@@ -104,6 +125,13 @@ class PomodoroController(QtCore.QObject):
                 session_duration = int(time.time() - self.session_start_time)
                 log_activity(int(time.time()), "pomodoro_session", True, session_duration)
                 update_streak(session_duration // 60)
+                # Log focus session for achievement tracking
+                log_focus_session(
+                    self.session_start_time,
+                    int(time.time()),
+                    session_duration,
+                    completed=True
+                )
             # Switch phase
             self.in_break = not self.in_break
             next_phase = "Break" if self.in_break else "Focus"
@@ -299,7 +327,7 @@ class HomePage(QtWidgets.QWidget):
         # Update stats periodically
         self._update_timer = QtCore.QTimer(self)
         self._update_timer.timeout.connect(self._update_stats)
-        self._update_timer.start(5000)  # Update every 5 seconds
+        self._update_timer.start(STATS_UPDATE_INTERVAL)  # Update every 5 seconds
         
         self._update_stats()
 
@@ -384,17 +412,37 @@ class HomePage(QtWidgets.QWidget):
             print(f"⚠️ Error triggering distraction alert: {e}")
 
     def _update_stats(self) -> None:
-        # Update streak info
-        streak_info = get_streak_info()
-        self.streak_label.setText(
-            f"Current Streak: {streak_info['current_streak']} days | "
-            f"Best: {streak_info['best_streak']} days | "
-            f"Total Focus: {streak_info['total_focus_time'] // 60}h"
-        )
-        
-        # Update quick stats (simplified for now)
-        today_start = int(time.time()) - (24 * 60 * 60)
-        # This would need more sophisticated tracking for real implementation
+        """Update statistics displayed on home page."""
+        try:
+            # Update streak info
+            streak_info = get_streak_info()
+            self.streak_label.setText(
+                f"Current Streak: {streak_info['current_streak']} days | "
+                f"Best: {streak_info['best_streak']} days | "
+                f"Total Focus: {streak_info['total_focus_time'] // 60}h"
+            )
+            
+            # Update today's stats
+            today = time.time()
+            today_start = int(today - (24 * 60 * 60))
+            today_end = int(today)
+            
+            productive_minutes, total_minutes = get_daily_stats(today_start, today_end)
+            distracted_minutes = max(0, total_minutes - productive_minutes)
+            
+            # Format time display
+            if productive_minutes >= 60:
+                focused_display = f"{productive_minutes // 60}h {productive_minutes % 60}m"
+            else:
+                focused_display = f"{productive_minutes}m"
+            
+            self.quick_stats.setText(
+                f"Focused Today: {focused_display} | Distractions: {distracted_minutes}m"
+            )
+        except Exception as e:
+            print(f"⚠️ Error updating stats: {e}")
+            # Fallback display
+            self.quick_stats.setText("Focused Today: 0m | Distractions: 0m")
 
     def _inspire(self):
         quotes = self._load_quotes()
@@ -519,13 +567,13 @@ class FocusPage(QtWidgets.QWidget):
         # Timer controls
         controls = QtWidgets.QHBoxLayout()
         self.session_spin = QtWidgets.QSpinBox()
-        self.session_spin.setRange(1, 180)
-        self.session_spin.setValue(25)
+        self.session_spin.setRange(MIN_SESSION_DURATION, MAX_SESSION_DURATION)
+        self.session_spin.setValue(DEFAULT_SESSION_DURATION)
         self.session_spin.setPrefix("Session ")
         self.session_spin.setSuffix(" min")
         self.break_spin = QtWidgets.QSpinBox()
-        self.break_spin.setRange(1, 60)
-        self.break_spin.setValue(5)
+        self.break_spin.setRange(MIN_BREAK_DURATION, MAX_BREAK_DURATION)
+        self.break_spin.setValue(DEFAULT_BREAK_DURATION)
         self.break_spin.setPrefix("Break ")
         self.break_spin.setSuffix(" min")
         controls.addWidget(self.session_spin)
@@ -600,8 +648,8 @@ class FocusPage(QtWidgets.QWidget):
         # Check for achievements
         unlocked = check_achievements()
         if unlocked:
-            # Could show achievement notification here
-            pass
+            # Show achievement notifications
+            self._show_achievement_notifications(unlocked)
     
     def _on_blocking_started(self):
         """Update UI when blocking starts."""
@@ -625,6 +673,86 @@ class FocusPage(QtWidgets.QWidget):
         """Update UI when blocking stops."""
         self.blocking_status.setText("Blocking: Inactive")
         self.blocking_status.setStyleSheet("color: #4ecdc4; font-weight: bold;")
+    
+    def _show_achievement_notifications(self, achievements: List[str]):
+        """Show notifications for unlocked achievements."""
+        if not achievements:
+            return
+        
+        # Get achievement descriptions
+        all_achievements = get_achievements()
+        achievement_dict = {a['name']: a['description'] for a in all_achievements}
+        
+        # Show notification for each achievement
+        for achievement_name in achievements:
+            description = achievement_dict.get(achievement_name, "Achievement unlocked!")
+            
+            # Create a custom notification dialog
+            msg = QtWidgets.QMessageBox(self)
+            msg.setWindowTitle("🏆 Achievement Unlocked!")
+            msg.setText(f"<h2>🏆 {achievement_name}</h2>")
+            msg.setInformativeText(f"<p>{description}</p>")
+            msg.setIcon(QtWidgets.QMessageBox.Information)
+            msg.setStandardButtons(QtWidgets.QMessageBox.Ok)
+            
+            # Style the message box
+            msg.setStyleSheet("""
+                QMessageBox {
+                    background-color: #0f1223;
+                    color: #e8eaf6;
+                }
+                QMessageBox QLabel {
+                    color: #e8eaf6;
+                    font-size: 14pt;
+                }
+                QPushButton {
+                    background-color: #536dfe;
+                    color: white;
+                    padding: 8px 16px;
+                    border-radius: 8px;
+                    min-width: 80px;
+                }
+                QPushButton:hover {
+                    background-color: #7c4dff;
+                }
+            """)
+            
+            # Show notification (non-blocking after first one)
+            if achievement_name == achievements[0]:
+                msg.exec_()
+            else:
+                # For multiple achievements, show them sequentially
+                QtCore.QTimer.singleShot(500, lambda a=achievement_name, d=description: 
+                    self._show_single_achievement(a, d))
+        
+        # Also speak the achievement
+        if self.pomodoro.speech:
+            self.pomodoro.speech.say(f"Achievement unlocked: {achievements[0]}")
+    
+    def _show_single_achievement(self, name: str, description: str):
+        """Show a single achievement notification."""
+        msg = QtWidgets.QMessageBox(self)
+        msg.setWindowTitle("🏆 Achievement Unlocked!")
+        msg.setText(f"<h2>🏆 {name}</h2>")
+        msg.setInformativeText(f"<p>{description}</p>")
+        msg.setIcon(QtWidgets.QMessageBox.Information)
+        msg.setStyleSheet("""
+            QMessageBox {
+                background-color: #0f1223;
+                color: #e8eaf6;
+            }
+            QMessageBox QLabel {
+                color: #e8eaf6;
+                font-size: 14pt;
+            }
+            QPushButton {
+                background-color: #536dfe;
+                color: white;
+                padding: 8px 16px;
+                border-radius: 8px;
+            }
+        """)
+        msg.exec_()
 
 
 class AnalyticsPage(QtWidgets.QWidget):
@@ -676,9 +804,10 @@ class AnalyticsPage(QtWidgets.QWidget):
 
 
 class SettingsPage(QtWidgets.QWidget):
-    def __init__(self, home_page=None, parent=None):
+    def __init__(self, home_page=None, main_window=None, parent=None):
         super().__init__(parent)
         self.home_page = home_page
+        self.main_window = main_window
         layout = QtWidgets.QVBoxLayout(self)
         
         title = QtWidgets.QLabel("Settings")
@@ -696,16 +825,14 @@ class SettingsPage(QtWidgets.QWidget):
         
         # Voice settings
         self.voice_enabled = QtWidgets.QCheckBox("Enable voice alerts")
-        self.voice_enabled.setChecked(True)
         form.addRow("Voice Alerts:", self.voice_enabled)
         
         # Monitoring settings
         self.monitoring_enabled = QtWidgets.QCheckBox("Enable app monitoring")
-        self.monitoring_enabled.setChecked(True)
         form.addRow("App Monitoring:", self.monitoring_enabled)
         
         self.webcam_enabled = QtWidgets.QCheckBox("Enable webcam monitoring")
-        self.webcam_enabled.setChecked(False)
+        self.webcam_enabled.stateChanged.connect(self._on_webcam_toggled)
         form.addRow("Webcam Monitoring:", self.webcam_enabled)
         
         layout.addLayout(form)
@@ -716,21 +843,103 @@ class SettingsPage(QtWidgets.QWidget):
         layout.addWidget(save_btn)
         
         layout.addStretch()
+        
+        # Load settings on init
+        self._load_settings()
+
+    def _load_settings(self):
+        """Load settings from config file."""
+        try:
+            config = ConfigManager.load_config()
+            
+            # Load allowed apps
+            allowed_apps = config.get("allowed_apps", [])
+            self.allowed_apps.setPlainText("\n".join(allowed_apps))
+            
+            # Load checkboxes
+            self.voice_enabled.setChecked(config.get("voice_enabled", True))
+            self.monitoring_enabled.setChecked(config.get("monitoring_enabled", True))
+            self.webcam_enabled.setChecked(config.get("webcam_enabled", False))
+            
+            # Update home page
+            if self.home_page:
+                self.home_page.set_allowed_apps(allowed_apps)
+            
+            # Apply settings immediately
+            self._apply_settings()
+            
+        except Exception as e:
+            print(f"⚠️ Error loading settings: {e}")
+
+    def _apply_settings(self):
+        """Apply current settings without saving."""
+        # Update voice service - store setting for later checks
+        if self.main_window and self.main_window.speech:
+            # Store voice enabled state in speech service
+            self.main_window.speech._voice_enabled = self.voice_enabled.isChecked()
+        
+        # Update app monitoring
+        if self.home_page and self.home_page.app_monitor:
+            if self.monitoring_enabled.isChecked():
+                if not self.home_page.app_monitor._thread or not self.home_page.app_monitor._thread.is_alive():
+                    self.home_page.app_monitor.start()
+            else:
+                self.home_page.app_monitor.stop()
+        
+        # Update webcam monitoring
+        if self.main_window:
+            if self.webcam_enabled.isChecked():
+                if self.main_window.webcam_monitor:
+                    self.main_window.webcam_monitor.start()
+            else:
+                if self.main_window.webcam_monitor:
+                    self.main_window.webcam_monitor.stop()
+
+    def _on_webcam_toggled(self, state):
+        """Handle webcam monitoring toggle."""
+        if self.main_window and self.main_window.webcam_monitor:
+            if state == QtCore.Qt.Checked:
+                self.main_window.webcam_monitor.start()
+                print("✅ Webcam monitoring started")
+            else:
+                self.main_window.webcam_monitor.stop()
+                print("⏹️ Webcam monitoring stopped")
 
     def _save_settings(self):
         """Save the current settings."""
-        # Get allowed apps from text edit
-        allowed_apps_text = self.allowed_apps.toPlainText()
-        allowed_apps_list = [app.strip() for app in allowed_apps_text.split('\n') if app.strip()]
-        
-        # Update the home page with new allowed apps
-        if self.home_page:
-            self.home_page.set_allowed_apps(allowed_apps_list)
-        
-        print(f"Settings saved: {len(allowed_apps_list)} allowed apps")
-        
-        # Show confirmation
-        QtWidgets.QMessageBox.information(self, "Settings Saved", "Settings have been saved successfully!")
+        try:
+            # Get allowed apps from text edit
+            allowed_apps_text = self.allowed_apps.toPlainText()
+            allowed_apps_list = [app.strip() for app in allowed_apps_text.split('\n') if app.strip()]
+            
+            # Prepare config updates
+            config_updates = {
+                "allowed_apps": allowed_apps_list,
+                "voice_enabled": self.voice_enabled.isChecked(),
+                "monitoring_enabled": self.monitoring_enabled.isChecked(),
+                "webcam_enabled": self.webcam_enabled.isChecked()
+            }
+            
+            # Save to config file
+            if ConfigManager.update(config_updates):
+                # Update the home page with new allowed apps
+                if self.home_page:
+                    self.home_page.set_allowed_apps(allowed_apps_list)
+                
+                # Apply settings
+                self._apply_settings()
+                
+                print(f"✅ Settings saved: {len(allowed_apps_list)} allowed apps")
+                QtWidgets.QMessageBox.information(self, "Settings Saved", 
+                    "Settings have been saved successfully!")
+            else:
+                QtWidgets.QMessageBox.warning(self, "Settings Error", 
+                    "Failed to save settings. Check console for errors.")
+                
+        except Exception as e:
+            print(f"❌ Error saving settings: {e}")
+            QtWidgets.QMessageBox.critical(self, "Settings Error", 
+                f"Error saving settings: {str(e)}")
 
 
 class AchievementsPage(QtWidgets.QWidget):
@@ -798,7 +1007,7 @@ class MainWindow(QtWidgets.QMainWindow):
         super().__init__(*args, **kwargs)
         
         self.setWindowTitle("APC - Anti-Procrastination Companion")
-        self.resize(1200, 800)
+        self.resize(WINDOW_WIDTH, WINDOW_HEIGHT)
 
         # Central layout split: sidebar + pages
         central = QtWidgets.QWidget()
@@ -808,7 +1017,7 @@ class MainWindow(QtWidgets.QMainWindow):
         # Sidebar
         sidebar = QtWidgets.QFrame()
         sidebar.setObjectName("Sidebar")
-        sidebar.setFixedWidth(220)
+        sidebar.setFixedWidth(SIDEBAR_WIDTH)
         side_layout = QtWidgets.QVBoxLayout(sidebar)
         side_layout.setContentsMargins(16, 16, 16, 16)
         side_layout.setSpacing(10)
@@ -851,7 +1060,7 @@ class MainWindow(QtWidgets.QMainWindow):
         self.pomodoro = PomodoroController(self.speech, self.web_blocker, self.page_blocking, self.page_home)
         self.page_focus = FocusPage(self.pomodoro)  # Pass pomodoro directly
         self.page_analytics = AnalyticsPage()
-        self.page_settings = SettingsPage(self.page_home)
+        self.page_settings = SettingsPage(self.page_home, self)
         self.page_achievements = AchievementsPage()
 
         # Add pages to stacked widget
@@ -889,5 +1098,39 @@ class MainWindow(QtWidgets.QMainWindow):
         ]
         roast = random.choice(roasts)
         self.speech.say(roast)
+    
+    def closeEvent(self, event):
+        """Handle application close event - cleanup resources."""
+        try:
+            print("🛑 Application closing - cleaning up...")
+            
+            # Stop website blocking
+            if self.web_blocker and self.web_blocker.is_blocking:
+                print("   Stopping website blocking...")
+                self.web_blocker.stop_blocking()
+            
+            # Stop app monitoring
+            if self.app_monitor:
+                print("   Stopping app monitoring...")
+                self.app_monitor.stop()
+            
+            # Stop webcam monitoring
+            if self.webcam_monitor:
+                print("   Stopping webcam monitoring...")
+                self.webcam_monitor.stop()
+            
+            # Stop pomodoro timer if running
+            if hasattr(self, 'pomodoro') and self.pomodoro:
+                if self.pomodoro.running:
+                    print("   Stopping pomodoro timer...")
+                    self.pomodoro.pause()
+            
+            print("✅ Cleanup complete")
+            
+        except Exception as e:
+            print(f"⚠️ Error during cleanup: {e}")
+        
+        # Accept the close event
+        event.accept()
 
 

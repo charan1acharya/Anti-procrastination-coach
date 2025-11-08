@@ -12,6 +12,7 @@ class SpeechService:
 
     def __init__(self, rate: int = 190, volume: float = 0.9, voice_name: Optional[str] = None):
         self._lock = threading.Lock()
+        self._voice_enabled = True  # Default to enabled
         self._engine = pyttsx3.init() if pyttsx3 else None
         if self._engine:
             try:
@@ -26,7 +27,8 @@ class SpeechService:
                 pass
 
     def say(self, text: str) -> None:
-        if not text or not self._engine:
+        """Speak text if voice is enabled."""
+        if not text or not self._engine or not self._voice_enabled:
             return
         threading.Thread(target=self._speak_bg, args=(text,), daemon=True).start()
 

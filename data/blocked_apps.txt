@@ -16,3 +16,4 @@ disneyplus.exe
 hbomax.exe
 chrome.exe
 google chrome.exe
+brave.exe

@@ -2,6 +2,7 @@ import os
 import random
 from typing import List, Dict
 from PyQt5 import QtCore, QtWidgets, QtGui
+from gui.validators import validate_domain, validate_app_name, sanitize_domain, sanitize_app_name
 
 
 class BlockingConfigPage(QtWidgets.QWidget):
@@ -252,6 +253,11 @@ class BlockingConfigPage(QtWidgets.QWidget):
         test_btn.clicked.connect(self._test_configuration)
         test_layout.addWidget(test_btn)
         
+        # Diagnostic button
+        diagnose_btn = QtWidgets.QPushButton("🔍 Run Diagnostics")
+        diagnose_btn.clicked.connect(self._run_diagnostics)
+        test_layout.addWidget(diagnose_btn)
+        
         actions_frame_layout.addLayout(test_layout)
         
         actions_layout.addWidget(actions_frame)
@@ -406,12 +412,28 @@ class BlockingConfigPage(QtWidgets.QWidget):
         if not app_name:
             return
         
-        if app_name not in self.blocked_apps:
-            self.blocked_apps.append(app_name)
-            self.app_list_widget.addItem(app_name)
-            self.app_input.clear()
-            self._update_status()
-            self.speech.say(f"Added {app_name} to blocked apps")
+        # Validate app name
+        is_valid, error_msg = validate_app_name(app_name)
+        if not is_valid:
+            QtWidgets.QMessageBox.warning(self, "Invalid App Name", 
+                f"Cannot add app: {error_msg}\n\nExample: chrome.exe")
+            return
+        
+        # Sanitize app name
+        app_name = sanitize_app_name(app_name)
+        
+        # Check for duplicates
+        if app_name.lower() in [app.lower() for app in self.blocked_apps]:
+            QtWidgets.QMessageBox.information(self, "Duplicate App", 
+                f"'{app_name}' is already in the blocked list.")
+            return
+        
+        # Add to list
+        self.blocked_apps.append(app_name)
+        self.app_list_widget.addItem(app_name)
+        self.app_input.clear()
+        self._update_status()
+        self.speech.say(f"Added {app_name} to blocked apps")
     
     def _remove_blocked_app(self):
         """Remove selected app from blocked list."""
@@ -429,12 +451,28 @@ class BlockingConfigPage(QtWidgets.QWidget):
         if not domain:
             return
         
-        if domain not in self.blocked_domains:
-            self.blocked_domains.append(domain)
-            self.web_list_widget.addItem(domain)
-            self.web_input.clear()
-            self._update_status()
-            self.speech.say(f"Added {domain} to blocked websites")
+        # Validate domain
+        is_valid, error_msg = validate_domain(domain)
+        if not is_valid:
+            QtWidgets.QMessageBox.warning(self, "Invalid Domain", 
+                f"Cannot add domain: {error_msg}\n\nExample: facebook.com")
+            return
+        
+        # Sanitize domain
+        domain = sanitize_domain(domain)
+        
+        # Check for duplicates
+        if domain.lower() in [d.lower() for d in self.blocked_domains]:
+            QtWidgets.QMessageBox.information(self, "Duplicate Domain", 
+                f"'{domain}' is already in the blocked list.")
+            return
+        
+        # Add to list
+        self.blocked_domains.append(domain)
+        self.web_list_widget.addItem(domain)
+        self.web_input.clear()
+        self._update_status()
+        self.speech.say(f"Added {domain} to blocked websites")
     
     def _remove_blocked_website(self):
         """Remove selected website from blocked list."""
@@ -609,6 +647,53 @@ class BlockingConfigPage(QtWidgets.QWidget):
             
         except Exception as e:
             self._show_error(f"Error testing configuration: {str(e)}")
+    
+    def _run_diagnostics(self):
+        """Run comprehensive diagnostics to identify issues."""
+        try:
+            # Load domains first
+            base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+            domains_file = os.path.join(base_dir, "data", "blocked_domains.txt")
+            self.web_blocker.load_blocked_domains(domains_file)
+            
+            # Run diagnostics
+            diag = self.web_blocker.diagnose()
+            
+            # Build diagnostic report
+            report = "🔍 Website Blocking Diagnostics\n"
+            report += "=" * 40 + "\n\n"
+            
+            report += f"Admin Privileges: {'✅ Yes' if diag['admin_privileges'] else '❌ No'}\n"
+            report += f"Hosts File Exists: {'✅ Yes' if diag['hosts_file_exists'] else '❌ No'}\n"
+            report += f"Hosts File Readable: {'✅ Yes' if diag['hosts_file_readable'] else '❌ No'}\n"
+            report += f"Hosts File Writable: {'✅ Yes' if diag['hosts_file_writable'] else '❌ No'}\n"
+            report += f"Domains Loaded: {'✅ Yes' if diag['domains_loaded'] else '❌ No'}\n"
+            report += f"Domains Count: {diag['domains_count']}\n\n"
+            
+            if diag['errors']:
+                report += "❌ Issues Found:\n"
+                for error in diag['errors']:
+                    report += f"  • {error}\n"
+                report += "\n"
+            
+            if all([diag['admin_privileges'], diag['hosts_file_exists'], 
+                   diag['hosts_file_readable'], diag['hosts_file_writable'], 
+                   diag['domains_loaded']]):
+                report += "✅ All checks passed! Website blocking should work.\n"
+            else:
+                report += "⚠️ Some checks failed. Please fix the issues above.\n"
+                if not diag['admin_privileges']:
+                    report += "\n💡 Solution: Run the application as Administrator\n"
+            
+            # Show in message box
+            msg = QtWidgets.QMessageBox(self)
+            msg.setWindowTitle("Diagnostics Report")
+            msg.setText(report)
+            msg.setIcon(QtWidgets.QMessageBox.Information)
+            msg.exec_()
+            
+        except Exception as e:
+            self._show_error(f"Error running diagnostics: {str(e)}")
     
     def _load_preset(self, preset_type):
         """Load a preset configuration."""
