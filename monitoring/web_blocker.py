@@ -89,7 +89,11 @@ class WebBlocker:
     def _is_admin(self) -> bool:
         """Check if the application has admin privileges."""
         try:
-            return subprocess.check_output(['net', 'session'], stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL) == 0
+            result = subprocess.run(['net', 'session'], 
+                                  stderr=subprocess.DEVNULL, 
+                                  stdin=subprocess.DEVNULL,
+                                  capture_output=True)
+            return result.returncode == 0
         except:
             return False
     
