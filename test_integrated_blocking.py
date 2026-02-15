@@ -7,6 +7,7 @@ This tests the new feature where blocking activates with the focus timer.
 import sys
 import os
 import time
+from PyQt5 import QtWidgets
 
 # Add the current directory to the path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -23,6 +24,7 @@ def test_integrated_blocking():
         from gui.blocking_config import BlockingConfigPage
         
         # Create test components
+        app = QtWidgets.QApplication(sys.argv)
         speech = SpeechService()
         web_blocker = WebBlocker()
         blocking_config = BlockingConfigPage(speech, web_blocker)

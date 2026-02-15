@@ -1,0 +1,220 @@
+/* 
+ * APC Modern UI - Global Styles
+ * 
+ * Files to update:
+ * - src/styles/globals.css (this file)
+ * - src/components/ThemeProvider.jsx
+ * - src/components/Sidebar.jsx
+ * - src/components/BlockingPage.jsx (fixed layout)
+ * - src/components/*.jsx (all page components)
+ */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* CSS Variables for Theme Colors */
+:root {
+  /* Ocean Theme (Default) */
+  --accent-color: #7c3aed;
+  --accent-gradient: linear-gradient(90deg, #7c3aed, #06b6d4);
+  --accent-1: #7c3aed;
+  --accent-2: #06b6d4;
+  
+  /* Light Theme */
+  --bg-primary: #F7FAFB;
+  --card-bg: #FFFFFF;
+  --text-primary: #0f172a;
+  --text-secondary: #64748b;
+  --border-color: #e2e8f0;
+}
+
+[data-theme="dark"] {
+  /* Dark Theme */
+  --bg-primary: #0b0f14;
+  --card-bg: #121316;
+  --text-primary: #E6EEF6;
+  --text-secondary: #94a3b8;
+  --border-color: #1e293b;
+}
+
+/* Theme Presets */
+[data-theme-preset="ocean"] {
+  --accent-color: #7c3aed;
+  --accent-gradient: linear-gradient(90deg, #7c3aed, #06b6d4);
+  --accent-1: #7c3aed;
+  --accent-2: #06b6d4;
+}
+
+[data-theme-preset="sunset"] {
+  --accent-color: #f97316;
+  --accent-gradient: linear-gradient(90deg, #f97316, #ec4899);
+  --accent-1: #f97316;
+  --accent-2: #ec4899;
+}
+
+[data-theme-preset="mint"] {
+  --accent-color: #10b981;
+  --accent-gradient: linear-gradient(90deg, #10b981, #06b6d4);
+  --accent-1: #10b981;
+  --accent-2: #06b6d4;
+}
+
+/* Base Styles */
+* {
+  transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
+}
+
+body {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+/* Card Styles */
+.card {
+  @apply rounded-2xl shadow-lg border border-opacity-20;
+  background-color: var(--card-bg);
+  border-color: var(--border-color);
+}
+
+.card-compact {
+  @apply p-4;
+}
+
+.card-spacious {
+  @apply p-6;
+}
+
+.card-header {
+  @apply border-l-4 pl-4 mb-4;
+  border-left-color: var(--accent-color);
+}
+
+/* Button Styles */
+.btn-primary {
+  background: var(--accent-gradient);
+  @apply text-white font-medium px-6 py-3 rounded-xl shadow-md;
+  @apply hover:shadow-lg hover:-translate-y-0.5 transition-all duration-150;
+  @apply focus:outline-none focus:ring-2 focus:ring-offset-2;
+  focus-ring-color: var(--accent-color);
+}
+
+.btn-secondary {
+  @apply bg-transparent border-2 font-medium px-6 py-3 rounded-xl;
+  @apply hover:shadow-md hover:-translate-y-0.5 transition-all duration-150;
+  @apply focus:outline-none focus:ring-2 focus:ring-offset-2;
+  border-color: var(--accent-color);
+  color: var(--accent-color);
+}
+
+.btn-danger {
+  @apply bg-red-500 text-white font-medium px-6 py-3 rounded-xl shadow-md;
+  @apply hover:bg-red-600 hover:shadow-lg hover:-translate-y-0.5 transition-all duration-150;
+  @apply focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500;
+}
+
+/* Sidebar Styles */
+.sidebar-item {
+  @apply flex items-center justify-center rounded-xl p-3 transition-all duration-150;
+  @apply hover:bg-opacity-10 focus:outline-none focus:ring-2 focus:ring-offset-2;
+}
+
+.sidebar-item-active {
+  background: var(--accent-gradient);
+  @apply text-white shadow-md;
+}
+
+/* Animations */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in-up {
+  animation: fadeInUp 0.3s ease-out;
+}
+
+/* Scrollbar Styles */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-primary);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--accent-color);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--accent-1);
+}
+
+/* Switch/Toggle Styles */
+.switch {
+  @apply relative inline-block w-14 h-8;
+}
+
+.switch input {
+  @apply opacity-0 w-0 h-0;
+}
+
+.switch-slider {
+  @apply absolute cursor-pointer top-0 left-0 right-0 bottom-0 rounded-full transition-all duration-150;
+  background-color: #ccc;
+}
+
+.switch-slider:before {
+  @apply absolute content-[''] h-6 w-6 left-1 bottom-1 rounded-full transition-all duration-150;
+  background-color: white;
+}
+
+input:checked + .switch-slider {
+  background: var(--accent-gradient);
+}
+
+input:checked + .switch-slider:before {
+  transform: translateX(24px);
+}
+
+/* Badge Styles */
+.badge {
+  @apply inline-flex items-center px-3 py-1 rounded-full text-xs font-medium;
+}
+
+.badge-success {
+  @apply bg-green-100 text-green-800;
+}
+
+.badge-danger {
+  @apply bg-red-100 text-red-800;
+}
+
+[data-theme="dark"] .badge-success {
+  @apply bg-green-900 text-green-200;
+}
+
+[data-theme="dark"] .badge-danger {
+  @apply bg-red-900 text-red-200;
+}
+
+/* Tooltip */
+.tooltip {
+  @apply absolute z-50 px-2 py-1 text-xs text-white rounded shadow-lg;
+  background-color: var(--accent-color);
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-bottom: 5px;
+}
+

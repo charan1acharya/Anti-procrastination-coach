@@ -24,25 +24,23 @@ class ProductivityChart(FigureCanvas):
             super().__init__(None, parent)
             return
         
-        self.fig = Figure(figsize=(width, height), dpi=dpi, facecolor='#0f1223')
+        self.fig = Figure(figsize=(width, height), dpi=dpi, facecolor='#FFFFFF')
         self.axes = self.fig.add_subplot(111)
         super().__init__(self.fig)
         if parent:
             self.setParent(parent)
         
-        # Set dark theme
-        self.axes.set_facecolor('#0f1223')
-        self.fig.patch.set_facecolor('#0f1223')
+        # Set light theme defaults
+        self.axes.set_facecolor('#FFFFFF')
+        self.fig.patch.set_facecolor('#FFFFFF')
         
         # Style the chart
-        self.axes.tick_params(colors='#e8eaf6')
-        self.axes.spines['bottom'].set_color('#2b2f55')
-        self.axes.spines['top'].set_color('#2b2f55')
-        self.axes.spines['right'].set_color('#2b2f55')
-        self.axes.spines['left'].set_color('#2b2f55')
-        self.axes.xaxis.label.set_color('#e8eaf6')
-        self.axes.yaxis.label.set_color('#e8eaf6')
-        self.axes.title.set_color('#c9ceff')
+        self.axes.tick_params(colors='#475569')
+        for spine in self.axes.spines.values():
+            spine.set_color('#E2E8F0')
+        self.axes.xaxis.label.set_color('#1A1F2E')
+        self.axes.yaxis.label.set_color('#1A1F2E')
+        self.axes.title.set_color('#111217')
 
     def plot_daily_productivity(self, days: int = 7) -> None:
         """Plot productivity data for the last N days."""
@@ -73,14 +71,19 @@ class ProductivityChart(FigureCanvas):
         
         # Create stacked bar chart
         x = range(len(dates))
-        productive_bars = self.axes.bar(x, productive_times, color='#4caf50', label='Productive')
-        distracted_bars = self.axes.bar(x, [max(0, t - p) for t, p in zip(total_times, productive_times)], 
-                                      bottom=productive_times, color='#f44336', label='Distracted')
+        productive_bars = self.axes.bar(x, productive_times, color='#6C63FF', label='Productive')
+        distracted_bars = self.axes.bar(
+            x,
+            [max(0, t - p) for t, p in zip(total_times, productive_times)],
+            bottom=productive_times,
+            color='#FFB86B',
+            label='Distracted'
+        )
         
         # Formatting
-        self.axes.set_xlabel('Date', color='#e8eaf6')
-        self.axes.set_ylabel('Minutes', color='#e8eaf6')
-        self.axes.set_title('Daily Productivity Overview', color='#c9ceff', fontsize=14, fontweight='bold')
+        self.axes.set_xlabel('Date', color='#1A1F2E')
+        self.axes.set_ylabel('Minutes', color='#1A1F2E')
+        self.axes.set_title('Daily Productivity Overview', color='#111217', fontsize=14, fontweight='bold')
         
         # X-axis labels
         date_labels = [d.strftime('%m/%d') for d in dates]
@@ -88,16 +91,16 @@ class ProductivityChart(FigureCanvas):
         self.axes.set_xticklabels(date_labels, rotation=45)
         
         # Legend
-        self.axes.legend(facecolor='#0f1223', edgecolor='#2b2f55')
+        self.axes.legend(facecolor='#FFFFFF', edgecolor='#E2E8F0')
         
         # Grid
-        self.axes.grid(True, alpha=0.2, color='#2b2f55')
+        self.axes.grid(True, alpha=0.3, color='#EDF2F7')
         
-        # Set dark theme
-        self.axes.set_facecolor('#0f1223')
-        self.axes.tick_params(colors='#e8eaf6')
+        # Set light theme
+        self.axes.set_facecolor('#FFFFFF')
+        self.axes.tick_params(colors='#475569')
         for spine in self.axes.spines.values():
-            spine.set_color('#2b2f55')
+            spine.set_color('#E2E8F0')
         
         self.fig.tight_layout()
         self.draw()
@@ -132,24 +135,23 @@ class ProductivityChart(FigureCanvas):
         
         # Line plot
         self.axes.plot(weeks, productive_hours, marker='o', linewidth=3, markersize=8, 
-                      color='#9aa4ff')
+                      color='#2BBF9A')
         
         # Fill area under line
-        self.axes.fill_between(weeks, productive_hours, alpha=0.3, color='#9aa4ff')
+        self.axes.fill_between(weeks, productive_hours, alpha=0.2, color='#2BBF9A')
         
         # Formatting
-        self.axes.set_xlabel('Week', color='#e8eaf6')
-        self.axes.set_ylabel('Productive Hours', color='#e8eaf6')
-        self.axes.set_title('Weekly Productivity Trend', color='#c9ceff', fontsize=14, fontweight='bold')
+        self.axes.set_xlabel('Week', color='#1A1F2E')
+        self.axes.set_ylabel('Productive Hours', color='#1A1F2E')
+        self.axes.set_title('Weekly Productivity Trend', color='#111217', fontsize=14, fontweight='bold')
         
         # Grid
-        self.axes.grid(True, alpha=0.2, color='#2b2f55')
+        self.axes.grid(True, alpha=0.3, color='#EDF2F7')
         
-        # Set dark theme
-        self.axes.set_facecolor('#0f1223')
-        self.axes.tick_params(colors='#e8eaf6')
+        self.axes.set_facecolor('#FFFFFF')
+        self.axes.tick_params(colors='#475569')
         for spine in self.axes.spines.values():
-            spine.set_color('#2b2f55')
+            spine.set_color('#E2E8F0')
         
         self.fig.tight_layout()
         self.draw()
@@ -171,15 +173,15 @@ class ProductivityChart(FigureCanvas):
             # No data yet
             self.axes.clear()
             self.axes.text(0.5, 0.5, 'No data yet today', ha='center', va='center', 
-                          transform=self.axes.transAxes, color='#e8eaf6', fontsize=12)
-            self.axes.set_title('Today\'s Activity', color='#c9ceff', fontsize=14, fontweight='bold')
+                          transform=self.axes.transAxes, color='#475569', fontsize=12)
+            self.axes.set_title('Today\'s Activity', color='#111217', fontsize=14, fontweight='bold')
         else:
             # Clear previous plot
             self.axes.clear()
             
             # Pie chart
             sizes = [productive, distracted]
-            colors = ['#4caf50', '#f44336']
+            colors = ['#2BBF9A', '#FF8C42']
             labels = ['Productive', 'Distracted']
             
             wedges, texts, autotexts = self.axes.pie(sizes, labels=labels, colors=colors, autopct='%1.1f%%',
@@ -187,16 +189,15 @@ class ProductivityChart(FigureCanvas):
             
             # Style text
             for text in texts:
-                text.set_color('#e8eaf6')
+                text.set_color('#475569')
                 text.set_fontsize(10)
             for autotext in autotexts:
-                autotext.set_color('#ffffff')
+                autotext.set_color('#111217')
                 autotext.set_fontweight('bold')
             
-            self.axes.set_title('Today\'s Activity', color='#c9ceff', fontsize=14, fontweight='bold')
+            self.axes.set_title('Today\'s Activity', color='#111217', fontsize=14, fontweight='bold')
         
-        # Set dark theme
-        self.axes.set_facecolor('#0f1223')
+        self.axes.set_facecolor('#FFFFFF')
         
         self.fig.tight_layout()
         self.draw()

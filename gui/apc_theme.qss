@@ -1,0 +1,535 @@
+/* ============================================
+   APC - Modern Colorful Theme
+   Visual redesign - UI only, no backend changes
+   Default: Dark theme with orange accents
+   ============================================ */
+
+/* ============================================
+   GLOBAL STYLES - Dark Theme (Default)
+   ============================================ */
+QWidget {
+  background: #0F1419;
+  color: #E8F4F8;
+  font-family: 'Segoe UI', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+/* ============================================
+   ICONS - Styling for icon labels
+   ============================================ */
+QLabel[objectName="IconLabel"] {
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+
+/* ============================================
+   SIDEBAR - Modern with Icons
+   ============================================ */
+#Sidebar {
+  background: #1A1F2E;
+  border-right: 1px solid #2A3441;
+  padding: 0;
+}
+
+QLabel#Logo {
+  font-size: 26px;
+  font-weight: 700;
+  background: #1A1F2E;
+  color: #FF8C42;
+  padding: 28px 24px;
+  letter-spacing: 1px;
+  border: none;
+  border-bottom: 1px solid #2A3441;
+}
+
+/* Sidebar Buttons - With icons and hover animations */
+QPushButton#SidebarButton {
+  background: transparent;
+  color: #94A3B8;
+  border: none;
+  padding: 12px 20px;
+  border-radius: 8px;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 500;
+  margin: 2px 12px;
+  border-left: 3px solid transparent;
+}
+
+QPushButton#SidebarButton:hover {
+  background: #2A3441;
+  color: #E8F4F8;
+  border-left-color: #FF8C42;
+}
+
+QPushButton#SidebarButton:checked {
+  background: #2A3441;
+  color: #FF8C42;
+  border-left-color: #FF8C42;
+  font-weight: 600;
+}
+
+QPushButton#SidebarButton:focus {
+  outline: none;
+  border: 2px solid #FF8C42;
+}
+
+/* ============================================
+   TYPOGRAPHY - Fixed (NO gray lines under titles)
+   ============================================ */
+QLabel#H1 {
+  font-size: 28px;
+  font-weight: 700;
+  color: #E8F4F8;
+  padding: 0;
+  margin: 0 0 8px 0;
+  letter-spacing: -0.5px;
+  background: transparent;
+  border: none;
+}
+
+QLabel#Subtitle {
+  font-size: 15px;
+  color: #94A3B8;
+  padding: 0;
+  margin: 0 0 32px 0;
+  font-weight: 400;
+  line-height: 1.5;
+  border: none;
+}
+
+QLabel#H2 {
+  font-size: 20px;
+  font-weight: 600;
+  color: #E8F4F8;
+  padding: 0;
+  margin: 0 0 16px 0;
+  letter-spacing: -0.2px;
+  border: none;
+}
+
+QLabel#StatusLabel {
+  font-size: 14px;
+  font-weight: 400;
+  color: #94A3B8;
+  padding: 0;
+  background: transparent;
+  border: none;
+}
+
+QLabel#StatsLabel {
+  font-size: 14px;
+  color: #94A3B8;
+  padding: 0;
+  font-weight: 400;
+  line-height: 1.6;
+  border: none;
+}
+
+/* Timer Display */
+QLabel#Timer {
+  font-size: 72px;
+  font-weight: 300;
+  color: #FF8C42;
+  padding: 0;
+  letter-spacing: 4px;
+  font-family: 'Segoe UI', 'Inter', monospace;
+  background: transparent;
+}
+
+/* Badge/Pill */
+QLabel#Badge {
+  background: #2A3441;
+  border: 1px solid #FF8C42;
+  border-radius: 16px;
+  padding: 8px 16px;
+  color: #FF8C42;
+  font-size: 13px;
+  font-weight: 600;
+  max-width: 140px;
+}
+
+/* ============================================
+   CARDS / PANELS - Modern with orange accent
+   ============================================ */
+CardWidget,
+QFrame#CardWidget {
+  background: #1F2832;
+  border: 1px solid #2A3441;
+  border-left: 3px solid #FF8C42;
+  border-radius: 12px;
+  padding: 24px;
+  margin: 0;
+}
+
+/* Achievement Cards */
+QFrame#AchievementCard {
+  background: #1F2832;
+  border: 1px solid #2A3441;
+  border-left: 3px solid #FF8C42;
+  border-radius: 12px;
+  padding: 20px;
+  margin: 0;
+}
+
+QFrame#AchievementCardLocked {
+  background: #1A1F2E;
+  border: 1px solid #2A3441;
+  border-radius: 12px;
+  padding: 20px;
+  margin: 0;
+  opacity: 0.7;
+}
+
+QLabel#AchievementName {
+  font-size: 16px;
+  font-weight: 600;
+  color: #E8F4F8;
+  margin: 0 0 8px 0;
+}
+
+QLabel#AchievementDesc {
+  font-size: 13px;
+  color: #94A3B8;
+  margin: 0 0 8px 0;
+  line-height: 1.5;
+}
+
+QLabel#AchievementDate {
+  font-size: 12px;
+  color: #FF8C42;
+  font-weight: 500;
+  font-style: normal;
+  margin: 0;
+}
+
+/* ============================================
+   BUTTONS - Colorful with hover effects
+   ============================================ */
+QPushButton {
+  background: #1F2832;
+  color: #E8F4F8;
+  border: 1px solid #2A3441;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-weight: 500;
+  font-size: 14px;
+  min-height: 40px;
+}
+
+QPushButton:hover {
+  background: #2A3441;
+  border-color: #FF8C42;
+  color: #E8F4F8;
+}
+
+QPushButton:pressed {
+  background: #FF8C42;
+  border-color: #FF8C42;
+  color: #FFFFFF;
+}
+
+QPushButton:checked {
+  background: #FF8C42;
+  color: #FFFFFF;
+  border-color: #FF8C42;
+}
+
+QPushButton:disabled {
+  background: #1A1F2E;
+  color: #64748B;
+  border-color: #2A3441;
+  opacity: 0.6;
+}
+
+/* ============================================
+   INPUT FIELDS - With focus effects
+   ============================================ */
+QLineEdit, QTextEdit, QSpinBox {
+  background: #1F2832;
+  border: 1px solid #2A3441;
+  border-radius: 8px;
+  padding: 10px 14px;
+  color: #E8F4F8;
+  selection-background-color: #FF8C42;
+  selection-color: #FFFFFF;
+  font-size: 14px;
+}
+
+QLineEdit:focus, QTextEdit:focus, QSpinBox:focus {
+  border-color: #FF8C42;
+  background: #1F2832;
+  outline: none;
+  border-width: 2px;
+}
+
+QTextEdit {
+  background: #1F2832;
+  border: 1px solid #2A3441;
+  border-radius: 8px;
+  padding: 12px;
+}
+
+QSpinBox::up-button, QSpinBox::down-button {
+  background: #1A1F2E;
+  border: 1px solid #2A3441;
+  border-radius: 4px;
+  width: 24px;
+}
+
+QSpinBox::up-button:hover, QSpinBox::down-button:hover {
+  background: #2A3441;
+  border-color: #FF8C42;
+}
+
+QSpinBox::up-arrow, QSpinBox::down-arrow {
+  width: 8px;
+  height: 8px;
+  color: #E8F4F8;
+}
+
+/* ============================================
+   CHECKBOXES - Modern toggle
+   ============================================ */
+QCheckBox {
+  spacing: 10px;
+  color: #E8F4F8;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+QCheckBox::indicator {
+  width: 20px;
+  height: 20px;
+  border: 2px solid #3A4552;
+  border-radius: 4px;
+  background: #1F2832;
+}
+
+QCheckBox::indicator:hover {
+  border-color: #FF8C42;
+  background: #2A3441;
+}
+
+QCheckBox::indicator:checked {
+  background: #FF8C42;
+  border-color: #FF8C42;
+  image: url(data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTQiIGhlaWdodD0iMTEiIHZpZXdCb3g9IjAgMCAxNCAxMSIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTEgNS41TDQuNSA5TDEzIDEiIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+Cjwvc3ZnPgo=);
+}
+
+/* ============================================
+   TABS - Fixed Analytics/Blocking tabs layout
+   ============================================ */
+QTabWidget::pane {
+  border: 1px solid #2A3441;
+  border-radius: 8px;
+  background: #1F2832;
+  padding: 0;
+  margin-top: 8px;
+}
+
+QTabBar::tab {
+  background: #1A1F2E;
+  color: #94A3B8;
+  padding: 12px 24px;
+  border: none;
+  border-top-left-radius: 8px;
+  border-top-right-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  margin-right: 2px;
+  border-bottom: 3px solid transparent;
+}
+
+QTabBar::tab:selected {
+  color: #E8F4F8;
+  background: #1F2832;
+  border-bottom-color: #FF8C42;
+  font-weight: 600;
+}
+
+QTabBar::tab:hover:!selected {
+  color: #E8F4F8;
+  background: #2A3441;
+  border-bottom-color: #3A4552;
+}
+
+/* ============================================
+   SCROLLBARS - Colorful
+   ============================================ */
+QScrollBar:vertical {
+  background: #1A1F2E;
+  width: 10px;
+  margin: 0;
+  border: none;
+  border-radius: 5px;
+}
+
+QScrollBar::handle:vertical {
+  background: #3A4552;
+  border-radius: 5px;
+  min-height: 30px;
+  margin: 2px;
+}
+
+QScrollBar::handle:vertical:hover {
+  background: #FF8C42;
+}
+
+QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
+  height: 0;
+  width: 0;
+}
+
+QScrollBar:horizontal {
+  background: #1A1F2E;
+  height: 10px;
+  margin: 0;
+  border: none;
+  border-radius: 5px;
+}
+
+QScrollBar::handle:horizontal {
+  background: #3A4552;
+  border-radius: 5px;
+  min-width: 30px;
+  margin: 2px;
+}
+
+QScrollBar::handle:horizontal:hover {
+  background: #FF8C42;
+}
+
+QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal {
+  height: 0;
+  width: 0;
+}
+
+/* ============================================
+   LIST WIDGETS - With hover effects
+   ============================================ */
+QListWidget {
+  background: #1F2832;
+  border: 1px solid #2A3441;
+  border-radius: 8px;
+  padding: 4px;
+  color: #E8F4F8;
+  outline: none;
+}
+
+QListWidget::item {
+  padding: 10px 14px;
+  border-radius: 6px;
+  margin: 2px;
+}
+
+QListWidget::item:selected {
+  background: #2A3441;
+  color: #FF8C42;
+}
+
+QListWidget::item:hover {
+  background: #2A3441;
+}
+
+QListWidget::item:selected:hover {
+  background: #FF8C42;
+  color: #FFFFFF;
+}
+
+/* ============================================
+   FORM LAYOUT
+   ============================================ */
+QFormLayout {
+  spacing: 20px;
+}
+
+QFormLayout QLabel {
+  color: #E8F4F8;
+  font-weight: 500;
+}
+
+/* ============================================
+   GRID LAYOUT
+   ============================================ */
+QGridLayout {
+  spacing: 16px;
+}
+
+/* ============================================
+   BOX LAYOUTS
+   ============================================ */
+QHBoxLayout, QVBoxLayout {
+  spacing: 16px;
+}
+
+/* ============================================
+   MESSAGE BOXES
+   ============================================ */
+QMessageBox {
+  background: #0F1419;
+  color: #E8F4F8;
+}
+
+QMessageBox QLabel {
+  color: #E8F4F8;
+  font-size: 14px;
+}
+
+QMessageBox QPushButton {
+  min-width: 80px;
+  padding: 10px 20px;
+  background: #1F2832;
+  border: 1px solid #2A3441;
+  color: #E8F4F8;
+  border-radius: 8px;
+}
+
+QMessageBox QPushButton:hover {
+  background: #2A3441;
+  border-color: #FF8C42;
+}
+
+/* ============================================
+   SCROLL AREA
+   ============================================ */
+QScrollArea {
+  border: none;
+  background: transparent;
+}
+
+QScrollArea QWidget {
+  background: transparent;
+}
+
+/* ============================================
+   STACKED WIDGET
+   ============================================ */
+QStackedWidget {
+  background: #0F1419;
+  border: none;
+}
+
+/* ============================================
+   GROUP BOX
+   ============================================ */
+QGroupBox {
+  background: #1F2832;
+  border: 1px solid #2A3441;
+  border-left: 3px solid #FF8C42;
+  border-radius: 12px;
+  padding: 20px;
+  margin-top: 12px;
+  font-weight: 600;
+  color: #E8F4F8;
+}
+
+QGroupBox::title {
+  subcontrol-origin: margin;
+  subcontrol-position: top left;
+  padding: 0 8px;
+  background: #1F2832;
+  color: #FF8C42;
+}

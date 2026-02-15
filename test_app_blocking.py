@@ -7,6 +7,7 @@ This shows how the app blocking system works.
 import sys
 import os
 import time
+from PyQt5 import QtWidgets
 
 # Add the current directory to the path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -23,6 +24,7 @@ def test_app_blocking():
         from monitoring.web_blocker import WebBlocker
         
         # Create a test home page
+        app = QtWidgets.QApplication(sys.argv)
         speech = SpeechService()
         app_monitor = ActiveAppMonitor(lambda x: None)
         web_blocker = WebBlocker()
@@ -52,7 +54,7 @@ def test_app_blocking():
             print(f"  Description: {description}")
             
             # Simulate the app change
-            home_page._on_app_change(app_name)
+            home_page._on_app_change_safe(app_name)
             
             # Check if it would trigger an alert
             is_blocked = app_name.lower() in [app.lower() for app in home_page.blocked_apps]

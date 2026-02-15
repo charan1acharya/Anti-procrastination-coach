@@ -1,7 +1,7 @@
 {
   "voice_enabled": true,
   "monitoring_enabled": true,
-  "webcam_enabled": false,
+  "webcam_enabled": true,
   "allowed_apps": [],
   "session_duration": 25,
   "break_duration": 5

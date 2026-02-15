@@ -26,12 +26,35 @@ def resource_path(relative_path: str) -> str:
 
 def load_stylesheet(app: QtWidgets.QApplication) -> None:
     try:
-        qss_path = resource_path(os.path.join("gui", "styles.qss"))
-        with open(qss_path, "r", encoding="utf-8") as f:
-            app.setStyleSheet(f.read())
-    except Exception:
-        # Safe to ignore if stylesheet missing
-        pass
+        # Preferred order: new global style, then existing themes as fallback
+        candidates = [
+            os.path.join("gui", "style.qss"),
+            os.path.join("gui", "apc_theme_light.qss"),
+            os.path.join("gui", "apc_theme.qss"),
+            os.path.join("gui", "styles.qss"),
+        ]
+
+        qss_path = None
+        for rel in candidates:
+            candidate = resource_path(rel)
+            if os.path.exists(candidate):
+                qss_path = candidate
+                break
+
+        if qss_path and os.path.exists(qss_path):
+            with open(qss_path, "r", encoding="utf-8") as f:
+                stylesheet = f.read()
+                app.setStyleSheet(stylesheet)
+                logger.info(f"✅ Stylesheet loaded from: {qss_path}")
+                print(f"✅ Stylesheet loaded from: {qss_path}")
+        else:
+            logger.warning("⚠️ No stylesheet file found")
+            print("⚠️ No stylesheet file found")
+    except Exception as e:
+        logger.error(f"❌ Error loading stylesheet: {e}", exc_info=True)
+        print(f"❌ Error loading stylesheet: {e}")
+        import traceback
+        traceback.print_exc()
 
 
 def ensure_data_files() -> None:
