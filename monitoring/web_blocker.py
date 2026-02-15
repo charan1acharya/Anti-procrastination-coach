@@ -137,6 +137,7 @@ class WebBlocker:
     def _is_admin(self) -> bool:
         """Check if the application has admin privileges."""
         try:
+<<<<<<< HEAD
             # Method 1: Use ctypes (Windows API) - most reliable
             try:
                 import ctypes
@@ -169,6 +170,14 @@ class WebBlocker:
             return False
         except Exception as e:
             print(f"⚠️ Admin check exception: {e}")
+=======
+            result = subprocess.run(['net', 'session'], 
+                                  stderr=subprocess.DEVNULL, 
+                                  stdin=subprocess.DEVNULL,
+                                  capture_output=True)
+            return result.returncode == 0
+        except:
+>>>>>>> 2bb6e55f8eb93fe79d3c04452be7585bc427645b
             return False
     
     def _backup_hosts_file(self) -> None:
